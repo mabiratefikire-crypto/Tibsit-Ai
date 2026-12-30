@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tibsit AI</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --user-msg: #2563eb;
+      --bot-msg: #334155;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header {
+      background: var(--card);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #334155;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: bold; color: #fff;
+    }
+    .brand h1 { font-size: 17px; }
+    .brand span { font-size: 11px; color: var(--accent); display: block; }
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .lang-bar { display: flex; gap: 4px; }
+    .lang-btn, .top-btn {
+      background: #0f172a; color: var(--muted); border: 1px solid #334155;
+      padding: 5px 8px; border-radius: 6px; font-size: 12px; cursor: pointer;
+    }
+    .lang-btn.active { background: var(--accent); color: #0f172a; font-weight: 700; border-color: var(--accent); }
+    .top-btn:hover { border-color: var(--accent); color: var(--text); }
+    #chat { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .msg {
+      max-width: 85%; padding: 10px 14px; border-radius: 14px;
+      line-height: 1.5; font-size: 15px; white-space: pre-wrap; word-wrap: break-word;
+    }
+    .msg.user { align-self: flex-end; background: var(--user-msg); border-bottom-right-radius: 4px; }
+    .msg.bot { align-self: flex-start; background: var(--bot-msg); border-bottom-left-radius: 4px; }
+    .msg-actions { display: flex; gap: 12px; margin-top: 6px; }
+    .action-btn { background: transparent; border: none; color: var(--muted); font-size: 11px; cursor: pointer; padding: 0; }
+    .action-btn:hover { color: var(--accent); }
+    .action-btn.report:hover { color: var(--danger); }
+    .typing { font-style: italic; color: var(--muted); font-size: 13px; padding-left: 6px; }
+    footer {
+      background: var(--card); padding: 10px 12px; border-top: 1px solid #334155;
+      display: flex; gap: 8px; align-items: center;
+    }
+    #input {
+      flex: 1; background: #0f172a; color: var(--text); border: 1px solid #334155;
+      border-radius: 22px; padding: 11px 16px; font-size: 15px; outline: none;
+    }
+    #input:focus { border-color: var(--accent); }
+    #sendBtn {
+      background: var(--accent); color: #0f172a; border: none; border-radius: 50%;
+      width: 44px; height: 44px; font-weight: bold; font-size: 18px; cursor: pointer;
+    }
+    #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">T</div>
+      <div>
+        <h1>Tibsit AI</h1>
+        <span>AM • OM • TI • EN</span>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="lang-bar">
+        <button class="lang-btn active" data-lang="am">AM</button>
+        <button class="lang-btn" data-lang="om">OM</button>
+        <button class="lang-btn" data-lang="ti">TI</button>
+        <button class="lang-btn" data-lang="en">EN</button>
+      </div>
+      <button class="top-btn" id="keyBtn">Key</button>
+      <button class="top-btn" id="clearBtn">Clear</button>
+    </div>
+  </header>
+
+  <main id="chat"></main>
+
+  <footer>
+    <input id="input" type="text" placeholder="መልዕክትዎን እዚህ ይጻፉ..." autocomplete="off" />
+    <button id="sendBtn" title="Send">➤</button>
+  </footer>
+
+  <script>
+    const translations = {
+      am: {
+        welcome: "ሰላም! እኔ Tibsit AI ነኝ። በአማርኛ፣ በአፋን ኦሮሞ፣ በትግርኛ ወይም በእንግሊዝኛ ማንኛውንም ጥያቄ ይጠይቁኝ — በደስታ እረዳዎታለሁ!",
+        placeholder: "መልዕክትዎን እዚህ ይጻፉ...",
+        typing: "Tibsit AI እየጻፈ ነው...",
+        copy: "ኮፒ", copied: "ተቀድቷል!",
+        report: "ሪፖርት", reported: "ተመዝግቧል",
+        reportPrompt: "የችግሩን ምክንያት በአጭሩ ይጻፉ:",
+        keyPrompt: "Gemini API Key ያስገቡ:",
+        noKey: "እባክዎ መጀመሪያ የላይኛውን 'Key' በተን ነክተው Gemini API Key ያስገቡ።",
+        clearConfirm: "ውይይቱን ማጥፋት ይፈልጋሉ?",
+        error: "ይቅርታ፣ ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።"
+      },
+      om: {
+        welcome: "Akkam! Ani Tibsit AI dha. Afaan Oromoo, Amaariffa, Tigriffa yookaan Ingiliffaan gaaffii barbaaddan na gaafachuu dandeessu!",
+        placeholder: "Ergaa keessan asitti barreessaa...",
+        typing: "Tibsit AI barreessaa jira...",
+        copy: "Kooppii", copied: "Ta'eera!",
+        report: "Gabaasi", reported: "Galmaa'eera",
+        reportPrompt: "Sababa gabaasaa barreessaa:",
+        keyPrompt: "Gemini API Key galchaa:",
+        noKey: "Maaloo dura 'Key' cuqaasuun Gemini API Key galchaa.",
+        clearConfirm: "Haasaawa haquu barbaadduu?",
+        error: "Dhiifama, rakkoon uumameera."
+      },
+      ti: {
+        welcome: "ሰላም! ኣነ Tibsit AI እየ። ብትግርኛ፣ ብኣምሓርኛ፣ ብኣፋን ኦሮሞ ወይ ብእንግሊዝኛ ዝኾነ ሕቶ ክትሓቱኒ ትኽእሉ ኢኹም!",
+        placeholder: "መልእኽትኹም ኣብዚ ጽሓፉ...",
+        typing: "Tibsit AI ይጽሕፍ ኣሎ...",
+        copy: "ኮፒ", copied: "ተቐዲሑ!",
+        report: "ሪፖርት", reported: "ተመዝጊቡ",
+        reportPrompt: "ምኽንያት ጸገም ጽሓፉ:",
+        keyPrompt: "Gemini API Key የእትዉ:",
+        noKey: "በጃኹም ቅድሚ ኹሉ 'Key' ጠውቂኹም Gemini API Key የእትዉ።",
+        clearConfirm: "ኩሉ ዝርርብ ክትድምስሱ ትደልዩ ዲኹም?",
+        error: "ይቕሬታ፣ ጸገም ኣጋጢሙ።"
+      },
+      en: {
+        welcome: "Hello! I'm Tibsit AI. Ask me anything in Amharic, Afaan Oromo, Tigrinya, or English!",
+        placeholder: "Type your message here...",
+        typing: "Tibsit AI is typing...",
+        copy: "Copy", copied: "Copied!",
+        report: "Report", reported: "Logged",
+        reportPrompt: "Briefly describe the issue:",
+        keyPrompt: "Enter your Gemini API Key:",
+        noKey: "Please tap 'Key' at the top first and enter your Gemini API Key.",
+        clearConfirm: "Clear the chat?",
+        error: "Sorry, something went wrong."
+      }
+    };
+
+    let currentLang = "am";
+    let history = [];
+    const reports = JSON.parse(localStorage.getItem("tibsit_reports") || "[]");
+
+    const chatEl = document.getElementById("chat");
+    const inputEl = document.getElementById("input");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const keyBtn = document.getElementById("keyBtn");
+    const langBtns = document.querySelectorAll(".lang-btn");
+
+    function getApiKey() {
+      return localStorage.getItem("tibsit_gemini_key") || "";
+    }
+
+    keyBtn.addEventListener("click", () => {
+      const current = getApiKey();
+      const val = prompt(translations[currentLang].keyPrompt, current);
+      if (val !== null) {
+        localStorage.setItem("tibsit_gemini_key", val.trim());
+      }
+    });
+
+    function addMessage(text, role) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      div.textContent = text;
+
+      if (role === "bot") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+
+        const copyBtn = document.createElement("button");
+        copyBtn.className = "action-btn";
+        copyBtn.textContent = translations[currentLang].copy;
+        copyBtn.onclick = () => {
+          navigator.clipboard.writeText(text);
+          copyBtn.textContent = translations[currentLang].copied;
+          setTimeout(() => (copyBtn.textContent = translations[currentLang].copy), 1500);
+        };
+
+        const reportBtn = document.createElement("button");
+        reportBtn.className = "action-btn report";
+        reportBtn.textContent = translations[currentLang].report;
+        reportBtn.onclick = () => {
+          const reason = prompt(translations[currentLang].reportPrompt);
+          if (!reason) return;
+          reports.push({ time: new Date().toISOString(), lang: currentLang, reason, text });
+          localStorage.setItem("tibsit_reports", JSON.stringify(reports));
+          reportBtn.textContent = translations[currentLang].reported;
+          reportBtn.disabled = true;
+        };
+
+        actions.appendChild(copyBtn);
+        actions.appendChild(reportBtn);
+        div.appendChild(actions);
+      }
+
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+    }
+
+    function setLanguage(lang) {
+      currentLang = lang;
+      langBtns.forEach(btn => btn.classList.toggle("active", btn.dataset.lang === lang));
+      inputEl.placeholder = translations[lang].placeholder;
+      if (history.length === 0) {
+        chatEl.innerHTML = "";
+        addMessage(translations[lang].welcome, "bot");
+      }
+    }
+
+    clearBtn.addEventListener("click", () => {
+      if (history.length === 0) return;
+      if (confirm(translations[currentLang].clearConfirm)) {
+        history = [];
+        chatEl.innerHTML = "";
+        addMessage(translations[currentLang].welcome, "bot");
+      }
+    });
+
+    langBtns.forEach(btn => btn.addEventListener("click", () => setLanguage(btn.dataset.lang)));
+
+    async function sendMessage() {
+      const message = inputEl.value.trim();
+      if (!message) return;
+
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        addMessage(translations[currentLang].noKey, "bot");
+        return;
+      }
+
+      addMessage(message, "user");
+      inputEl.value = "";
+      sendBtn.disabled = true;
+
+      const typingEl = document.createElement("div");
+      typingEl.className = "typing";
+      typingEl.textContent = translations[currentLang].typing;
+      chatEl.appendChild(typingEl);
+      chatEl.scrollTop = chatEl.scrollHeight;
+
+      const contents = [
+        ...history.slice(-10),
+        { role: "user", parts: [{ text: message }] }
+      ];
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{
+                  text: `You are Tibsit AI. Detect the user's language and reply naturally in Amharic, Afaan Oromo, Tigrinya, or English. Preferred UI language: ${currentLang}. Be clear and concise.`
+                }]
+              },
+              contents
+            })
+          }
+        );
+        const data = await res.json();
+        typingEl.remove();
+
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (reply) {
+          addMessage(reply, "bot");
+          history.push({ role: "user", parts: [{ text: message }] });
+          history.push({ role: "model", parts: [{ text: reply }] });
+        } else {
+          addMessage(translations[currentLang].error, "bot");
+        }
+      } catch {
+        typingEl.remove();
+        addMessage(translations[currentLang].error, "bot");
+      } finally {
+        sendBtn.disabled = false;
+        inputEl.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    inputEl.addEventListener("keydown", e => { if (e.key === "Enter") sendMessage(); });
+
+    setLanguage("am");
+  </script>
+</body>
+</html>
